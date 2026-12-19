@@ -1,5 +1,3 @@
-import math
-
 def ouvrir_fichier():
 
     while True:
@@ -7,8 +5,8 @@ def ouvrir_fichier():
         try:
             with open (fichier, "r") as f:
                 print("Lecture réussie...")
-                normaliser_donnees(f)
-                break
+                liste_mesures, nombre_salles = normaliser_donnees(f)
+                return liste_mesures, nombre_salles
         except FileNotFoundError:
             print("Ce fichier n'existe pas")
 
@@ -21,7 +19,7 @@ def normaliser_donnees(f):
     lignes_lues = 0
     lignes_corrigees = 0
     lignes_ignorees = 0
-    nombre_salle = set()
+    nombre_salles = set()
     compteur = 1
 
     for ligne in f:
@@ -44,24 +42,19 @@ def normaliser_donnees(f):
                     correction = True
                 jour = extraction[1]
                 heure = int(extraction[2])
-                if 0 <= heure <= 23:
-                    pass
-                else:
+                if not 0 <= heure <= 23:
                     print(f"ligne {compteur} ignorée : heure incorrecte détectée.")
                     lignes_ignorees += 1
                     continue
-                if float(extraction[3]) < 0:
+                consommation = float(extraction[3])
+                if consommation <= 0:
                     print(f"Ligne {compteur} ignorée : consommation incorrecte détectée.")
                     lignes_ignorees += 1
                     continue
-                else:
-                    consommation = float(extraction[3])
                 temperature = float(extraction[4])
                 if correction == True:
-                    print(f"Ligne {compteur} corrigée : {extraction[0]} devient {salle}.")
+                    print(f"Ligne {compteur} corrigée : \"{extraction[0]}\" devient \"{salle}\".")
                     lignes_corrigees += 1
-
-
             except ValueError:
                 print(f"Ligne {compteur} ignorée : valeur incorrecte détectée.")
                 lignes_ignorees += 1
@@ -75,17 +68,34 @@ def normaliser_donnees(f):
         liste_mesures.append(mesure)
     
     for mesure in liste_mesures:
-        nombre_salle.add(mesure["salle"])
-        print(mesure)
+        nombre_salles.add(mesure["salle"])
 
     print("\n===== CONTROLE DES DONNEES =====\n")
     print("Nombre de lignes lues :", lignes_lues)
     print("Nombre de lignes valides (dont corrigées) :", (lignes_lues - lignes_ignorees))
     print("Nombre de lignes corrigees :", lignes_corrigees)
     print("Nombre de lignes ignorees :", lignes_ignorees)
-    print("Nombre de salles detectees :", len(nombre_salle))
+    print("Nombre de salles detectees :", len(nombre_salles))
 
-def menu():
+    return liste_mesures, nombre_salles
+
+
+def afficher_mesures(liste_mesures):
+
+    print("----- Mesures détectées -----")
+    for mesure in liste_mesures:
+        print(mesure)
+
+
+def afficher_salles(nombre_salles):
+
+    print(f"----- {len(nombre_salles)} salle(s) détectées -----")
+    print(nombre_salles)
+
+
+# def rechercher_salle():
+
+def afficher_menu():
 
     print("\n===== DONNEES ENERGETIQUES =====\n")
     print("1. Afficher les mesures")
@@ -94,46 +104,49 @@ def menu():
     print("4. Afficher les statistiques")
     print("5. Rechercher les anomalies")
     print("6. Sauvegarder les données nettoyees")
-    print("7. Quitter")
-    choix = int(input("\nVotre choix : "))
-
-    if choix == 1:
-        print("En cours de développement...")
-    elif choix == 2:
-        print("En cours de développement...")
-    elif choix == 3:
-        print("En cours de développement...")
-    elif choix == 4:
-        print("En cours de développement...")
-    elif choix == 5:
-        print("En cours de développement...")
-    elif choix == 6:
-        print("En cours de développement...")
-    elif choix == 7:
-        exit
-    else:
-        print("Choix incorrect, choisir un chiffre entre 1 et 7.")
-
-ouvrir_fichier()
-menu()
+    print("7. Afficher le menu")
+    print("8. Quitter")
 
 
+def menu(liste_mesures, nombre_salles):
+
+    afficher_menu()
+    while True:
+        try:
+            choix = int(input("\nVotre choix (7 pour afficher le menu à nouveau) : "))
+        except ValueError:
+            print("Choix incorrect, choisir un chiffre entre 1 et 8.")
+            continue
+        if choix == 1:
+            print()
+            afficher_mesures(liste_mesures)
+        elif choix == 2:
+            print()
+            afficher_salles(nombre_salles)
+        elif choix == 3:
+            print("En cours de développement...")
+        elif choix == 4:
+            print("En cours de développement...")
+        elif choix == 5:
+            print("En cours de développement...")
+        elif choix == 6:
+            print("En cours de développement...")
+        elif choix == 7:
+            afficher_menu()
+        elif choix == 8:
+            break
+        else:
+            print("Choix incorrect, choisir un chiffre entre 1 et 8.")
+
+
+
+liste_mesures, nombre_salles = ouvrir_fichier()
+menu(liste_mesures, nombre_salles)
 
 
 
 
 
-
-
-
-
-
-# sans les () pour le moment
-
-# def afficher_salles
-# def rechercher_salle
-# def diagnostic
 # def calculer_statistiques
 # def detecter_anomalies
 # def sauvegarder_donnees
-# def menu
