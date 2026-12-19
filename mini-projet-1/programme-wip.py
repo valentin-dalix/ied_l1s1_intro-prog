@@ -5,21 +5,22 @@ def ouvrir_fichier():
         try:
             with open (fichier, "r") as f:
                 print("Lecture réussie...")
-                liste_mesures, nombre_salles = normaliser_donnees(f)
-                return liste_mesures, nombre_salles
+                liste_mesures, salles = normaliser_donnees(f)
+                return liste_mesures, salles
         except FileNotFoundError:
             print("Ce fichier n'existe pas")
 
 
 def normaliser_donnees(f):
-    
+    """Supprime l'en-tête + extrait les données + ignore ou corrige les erreurs"""
+
     print("Normalisation des données...")
-    
+
     contenu_csv = []
     lignes_lues = 0
     lignes_corrigees = 0
     lignes_ignorees = 0
-    nombre_salles = set()
+    salles = set()
     compteur = 1
 
     for ligne in f:
@@ -68,34 +69,85 @@ def normaliser_donnees(f):
         liste_mesures.append(mesure)
     
     for mesure in liste_mesures:
-        nombre_salles.add(mesure["salle"])
+        salles.add(mesure["salle"])
 
     print("\n===== CONTROLE DES DONNEES =====\n")
     print("Nombre de lignes lues :", lignes_lues)
     print("Nombre de lignes valides (dont corrigées) :", (lignes_lues - lignes_ignorees))
     print("Nombre de lignes corrigees :", lignes_corrigees)
     print("Nombre de lignes ignorees :", lignes_ignorees)
-    print("Nombre de salles detectees :", len(nombre_salles))
+    print("Nombre de salles detectees :", len(salles))
 
-    return liste_mesures, nombre_salles
+    return liste_mesures, salles
 
 
 def afficher_mesures(liste_mesures):
 
     print("----- Mesures détectées -----")
+    compteur = 1
     for mesure in liste_mesures:
-        print(mesure)
+        print(f"{compteur} / Salle {mesure["salle"]}, {mesure["jour"].lower()} à {mesure["heure"]} heures | conso. = {mesure["consommation"]} kWh / temp. = {mesure["temperature"]} °C")
+        compteur += 1
 
 
-def afficher_salles(nombre_salles):
+def afficher_salles(salles):
 
-    print(f"----- {len(nombre_salles)} salle(s) détectées -----")
-    print(nombre_salles)
+    print(f"----- {len(salles)} salle(s) détectées -----")
+    for salle in salles:
+        print(salle)
 
 
-# def rechercher_salle():
+def rechercher_salle(liste_mesures):
+    
+    existe = False
+    
+    recherche = input("Nom de la salle à afficher :").strip().upper()
+    for mesure in liste_mesures:
+        if recherche == mesure["salle"]:
+            print(f"Salle {mesure["salle"]}, {mesure["jour"].lower()} à {mesure["heure"]} heures | conso. = {mesure["consommation"]} kWh / temp. = {mesure["temperature"]} °C")
+            existe = True
+    if existe == False:
+        print("Cette salle n'existe pas.")
+
+
+def afficher_statistiques(liste_mesures):
+
+    existe = False
+    consommation_salle = []
+    temperature_salle = []
+    nombre_mesure_salle = 0
+
+    recherche = input("Nom de la salle à afficher :").strip().upper()
+    for mesure in liste_mesures:
+        if recherche == mesure["salle"]:
+            consommation_salle.append(mesure["consommation"])
+            temperature_salle.append(mesure["temperature"])
+            nombre_mesure_salle += 1
+            existe = True
+    if existe == False:
+        print("Cette salle n'existe pas.")
+        return
+        
+    print(f"----- Statistiques pour la salle {recherche} -----")
+    print(f"Nombre de mesures : {nombre_mesure_salle}")
+    print("Consommation moyenne :", (sum(consommation_salle) / nombre_mesure_salle), "kWh")
+    print("Consommation minimale :", min(consommation_salle), "kWh")
+    print("Consommation maximale :", max(consommation_salle), "kWh")
+    print("Température moyenne :", (sum(temperature_salle) / nombre_mesure_salle), "°C")
+
+# def rechercher_anomalies():
+
+
+def sauvegarder_donnees(liste_mesures, fichier="consommation_nettoyee.csv"):
+    with open (fichier, "w" ) as f:
+        f.write("Salle;Jour;Heure;Consommation;Temperature\n")
+        for mesure in liste_mesures:
+            f.write(f"{mesure["salle"]};{mesure["jour"]};{mesure["heure"]};{mesure["consommation"]};{mesure["temperature"]}\n")
+    print(f"\nDonnées sauvegardées dans {fichier}.")
+
 
 def afficher_menu():
+    """Rajouté afin de rendre l'utilisation plus pratique"""
 
     print("\n===== DONNEES ENERGETIQUES =====\n")
     print("1. Afficher les mesures")
@@ -108,12 +160,12 @@ def afficher_menu():
     print("8. Quitter")
 
 
-def menu(liste_mesures, nombre_salles):
+def menu(liste_mesures, salles):
 
     afficher_menu()
     while True:
         try:
-            choix = int(input("\nVotre choix (7 pour afficher le menu à nouveau) : "))
+            choix = int(input("\nVotre choix (menu = 7) : "))
         except ValueError:
             print("Choix incorrect, choisir un chiffre entre 1 et 8.")
             continue
@@ -122,16 +174,21 @@ def menu(liste_mesures, nombre_salles):
             afficher_mesures(liste_mesures)
         elif choix == 2:
             print()
-            afficher_salles(nombre_salles)
+            afficher_salles(salles)
         elif choix == 3:
-            print("En cours de développement...")
+            print()
+            rechercher_salle(liste_mesures)
         elif choix == 4:
-            print("En cours de développement...")
+            print()
+            afficher_statistiques(liste_mesures)
         elif choix == 5:
-            print("En cours de développement...")
+            print()
+            rechercher_anomalies(liste_mesures)
         elif choix == 6:
-            print("En cours de développement...")
+            print()
+            sauvegarder_donnees(liste_mesures)
         elif choix == 7:
+            print()
             afficher_menu()
         elif choix == 8:
             break
@@ -139,14 +196,5 @@ def menu(liste_mesures, nombre_salles):
             print("Choix incorrect, choisir un chiffre entre 1 et 8.")
 
 
-
-liste_mesures, nombre_salles = ouvrir_fichier()
-menu(liste_mesures, nombre_salles)
-
-
-
-
-
-# def calculer_statistiques
-# def detecter_anomalies
-# def sauvegarder_donnees
+liste_mesures, salles = ouvrir_fichier()
+menu(liste_mesures, salles)
