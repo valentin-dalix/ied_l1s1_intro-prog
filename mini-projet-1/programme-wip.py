@@ -130,12 +130,40 @@ def afficher_statistiques(liste_mesures):
         
     print(f"----- Statistiques pour la salle {recherche} -----")
     print(f"Nombre de mesures : {nombre_mesure_salle}")
-    print("Consommation moyenne :", (sum(consommation_salle) / nombre_mesure_salle), "kWh")
-    print("Consommation minimale :", min(consommation_salle), "kWh")
-    print("Consommation maximale :", max(consommation_salle), "kWh")
-    print("Température moyenne :", (sum(temperature_salle) / nombre_mesure_salle), "°C")
+    print(f"Consommation moyenne : {sum(consommation_salle) / nombre_mesure_salle:.2f} kWh")
+    print(f"Consommation minimale : {min(consommation_salle):.2f} kWh")
+    print(f"Consommation maximale : {max(consommation_salle):.2f} kWh")
+    print(f"Température moyenne : {sum(temperature_salle) / nombre_mesure_salle:.2f} °C")
 
-# def rechercher_anomalies():
+def rechercher_anomalies(liste_mesures, salles, coefficient=1.3):
+
+    nombre_anomalies = 0
+    print(f"----- Anomalies (seuil : {coefficient} x moyenne de référence) -----")
+
+    for salle in salles:
+        mesures_salle = []
+        for mesure in liste_mesures:
+            if mesure["salle"] == salle:
+                mesures_salle.append(mesure)
+
+        n = len(mesures_salle)
+        if n < 2:
+            continue
+
+        total = 0
+        for mesure in mesures_salle:
+            total += mesure["consommation"]
+
+        for mesure in mesures_salle:
+            reference = (total - mesure["consommation"]) / (n - 1)
+            seuil = coefficient * reference
+            if mesure["consommation"] > seuil:
+                nombre_anomalies += 1
+                print(f"Salle {mesure['salle']}, {mesure['jour'].lower()} à {mesure['heure']} heures")
+                print(f"consommation : {mesure['consommation']} kWh")
+                print(f"moyenne de référence : {reference:.2f} kWh | seuil : {seuil:.2f} kWh")
+
+    print(f"----- {nombre_anomalies} anomalie(s) détectée(s) -----")
 
 
 def sauvegarder_donnees(liste_mesures, fichier="consommation_nettoyee.csv"):
@@ -183,7 +211,7 @@ def menu(liste_mesures, salles):
             afficher_statistiques(liste_mesures)
         elif choix == 5:
             print()
-            rechercher_anomalies(liste_mesures)
+            rechercher_anomalies(liste_mesures, salles)
         elif choix == 6:
             print()
             sauvegarder_donnees(liste_mesures)
